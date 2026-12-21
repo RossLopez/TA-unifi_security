@@ -1,5 +1,6 @@
 cef_product,cef_signature_id,cef_name,unifi_event_class,cim_datamodel
 UniFi Network,200,Threat Detected,ips_threat,Intrusion_Detection
+UniFi Network,201,IPS Threat Detected and Blocked,ips_threat,Intrusion_Detection
 UniFi Network,203,Blocked by Firewall,firewall_block,Network_Traffic
 UniFi Network,400,WiFi Client Connected,client_connect,Network_Sessions
 UniFi Network,401,WiFi Client Disconnected,client_disconnect,Network_Sessions

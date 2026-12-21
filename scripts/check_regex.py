@@ -5,7 +5,7 @@ EXTRACT / REPORT regexes to sample events and print what each event yields.
 Usage:  python3 scripts/check_regex.py [samples/udp5555_relay_format.log]
 
 Approximation of Splunk behaviour (PCRE vs Python re); it does not evaluate
-EVALs, FIELDALIASes or lookups. Always confirm in Splunk.
+INGEST_EVALs, EVALs, FIELDALIASes or lookups. Always confirm in Splunk.
 """
 import configparser, re, sys, pathlib
 
@@ -27,6 +27,8 @@ def route(raw):
     host, st = None, "ubiquiti:unifi"
     for name in [n.strip() for n in props["ubiquiti:unifi"]["TRANSFORMS-unifi_routing"].split(",")]:
         t = transforms[name]
+        if "REGEX" not in t:  # INGEST_EVAL transforms (e.g. unifi_cef_time) are not simulated
+            continue
         m = py(t["REGEX"]).search(raw)
         if not m:
             continue

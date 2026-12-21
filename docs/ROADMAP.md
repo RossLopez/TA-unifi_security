@@ -22,7 +22,8 @@ Companion app backlog: [unifi_security/docs/ROADMAP.md](https://github.com/RossL
 - [ ] Accept multiple entry sourcetypes; map or document SC4S UniFi sourcetypes.
 - [ ] Device coverage: UDM-SE, UDR, UCG-Ultra/Max, UXG, Cloud Key; U7 and other APs; USG-era firewall logs (`[WAN_LOCAL-default-D]`); zone-based firewall rule logs. Remove dependence on the `DreamMachinePro` token.
 - [ ] Build the CEF event catalog from Ubiquiti's published SIEM event list (Network, Protect, Access, OS).
-- [ ] Timestamp handling: no-year/no-TZ syslog headers; document `TZ`. CEF `UNIFIutcTime` cannot be used because sourcetype is rewritten after timestamping.
+- [ ] Timestamp handling: no-year/no-TZ syslog headers; document `TZ`.
+- [x] CEF `_time` from `UNIFIutcTime` / Protect `timestamp` via `INGEST_EVAL` (0.2.5).
 - [ ] Multi-firmware test matrix (UniFi Network 8.x–10.x, UniFi OS 3–5).
 - [ ] Document collection options: SC4S (recommended, enterprise/Cloud), rsyslog/syslog-ng -> file -> UF, direct UDP/TCP (single-instance labs).
 
@@ -32,7 +33,7 @@ Companion app backlog: [unifi_security/docs/ROADMAP.md](https://github.com/RossL
 ### CIM accuracy
 - [ ] Validate with pytest-splunk-addon / CIM Validator; declare supported CIM version.
 - [ ] Network_Sessions `action` (`added`/`removed`) is not a CIM value.
-- [ ] `duration` from CEF is a string ("47d 18h") — convert to seconds.
+- [x] `duration` from CEF is a string ("47d 18h") — converted to seconds (0.2.5).
 - [ ] WiFi auth: `user` = client MAC is a stretch — document or move to custom eventtype.
 - [ ] sudo as Authentication/privileged is debatable (Change / Endpoint?).
 - [ ] `bytes` from iptables `LEN` is packet length, not session bytes.
@@ -46,6 +47,7 @@ Companion app backlog: [unifi_security/docs/ROADMAP.md](https://github.com/RossL
 - [x] Screenshots (`assets/screenshots/`, taken on `unifi_security/scripts/demo_data.py` data); trademark disclaimer; no Ubiquiti logos.
 
 ## Release history
+- 0.2.5 — CEF 201 (IPS blocked) mapped to `unifi_ips_threat` / Intrusion_Detection; CEF `_time` from `UNIFIutcTime` / Protect `timestamp` (INGEST_EVAL; Protect detections timed at detection start); `duration` in seconds; USG-format firewall rule logs extracted and `-D`/`-R` rules count as blocked.
 - 0.2.4 — README: the SIEM integration is under Integrations in UniFi Network's left sidebar.
 - 0.2.3 — README: supported devices, where to install, sending logs from UniFi (SIEM, firewall traffic, device syslog) and troubleshooting.
 - 0.2.2 — Documented supported Splunk versions: Enterprise 9.4–10.6, tested on each in Docker.

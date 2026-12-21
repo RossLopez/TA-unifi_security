@@ -1,4 +1,4 @@
-# UniFi Security Add-on (TA-unifi_security) v0.2.4
+# UniFi Security Add-on (TA-unifi_security) v0.2.5
 
 Companion add-on for the **UniFi Security** app (`unifi_security`). Parsing and CIM mapping for UDM Pro / UniFi OS syslog, UniFi APs and switches, and the UniFi SIEM integration (CEF).
 
@@ -55,7 +55,7 @@ Splunk Cloud Platform: receive UniFi syslog on a heavy forwarder with the input 
 
 Menu names below are from UniFi Network 10.x on UniFi OS 5.x and move between releases.
 
-1. **SIEM events (CEF):** in UniFi Network, open **Integrations** in the left sidebar (older releases: **Settings > Control Plane > Integrations**). Next to **Activity Logging (Syslog)** choose **SIEM Server**, enter the Splunk (or heavy forwarder) IP and the input port, select the event categories you want (at least security detections, admin activity, client and device events) and apply. This produces `ubiquiti:unifi:cef` events: IPS/IDS threats, firewall blocks, WiFi impersonation (rogue AP), client connect/disconnect, admin access, and UniFi OS and UniFi Protect events from the same console. The SIEM option needs UniFi Network 8.5 or later.
+1. **SIEM events (CEF):** in UniFi Network, open **Integrations** in the left sidebar (older releases: **Settings > Control Plane > Integrations**). Next to **Activity Logging (Syslog)** choose **SIEM Server**, enter the Splunk (or heavy forwarder) IP and the input port, select the event categories you want (at least security detections, admin activity, client and device events) and apply. This produces `ubiquiti:unifi:cef` events: IPS/IDS threats (detected or blocked), firewall blocks, WiFi impersonation (rogue AP), client connect/disconnect, admin access, and UniFi OS and UniFi Protect events from the same console. The SIEM option needs UniFi Network 8.5 or later.
 2. **Firewall traffic:** open **Settings > CyberSecure > Traffic Logging** and send **Activity Logging (Syslog)** to the same server and port. To log a specific policy, turn on **Syslog Logging** for it under **Settings > Policy Engine**. These arrive as iptables rule logs (`[PREROUTING-DNAT-3] … SRC= DST=`) in `ubiquiti:unifi`.
 3. **Gateway, AP and switch syslog** (DHCP, sudo, SSH, hostapd, `stahtd` WiFi auth results, switch link events): with remote logging on, UniFi Network configures adopted devices to send their own syslog directly to the same server. If AP or switch events don't appear, look for a debug or device-log option in the same Activity Logging panel (the name varies by version).
 
@@ -66,7 +66,7 @@ Everything can share one input: the add-on routes events to the right sourcetype
 | Sourcetype | Source | Examples |
 |---|---|---|
 | `ubiquiti:unifi` | UDM Pro / UniFi OS (entry sourcetype) | dnsmasq-dhcp, sudo, sshd, inadyn, iptables rule logs (`[PREROUTING-DNAT-3] … SRC= DST=`) |
-| `ubiquiti:unifi:cef` | UniFi SIEM integration (CEF) | Network 200/203/400-404/529/544, UniFi OS 1000, Protect 2159/2161 |
+| `ubiquiti:unifi:cef` | UniFi SIEM integration (CEF) | Network 200/201/203/400-404/529/544, UniFi OS 1000, Protect 2159/2161 |
 | `ubiquiti:unifi:ap` | UniFi APs (U6 Pro, U6 Extender, AC Pro Gen2 tested) | hostapd, stahtd (JSON), kernel/wlan |
 | `ubiquiti:unifi:switch` | UniFi switches (US-8-60W, USW-Flex-2.5G tested) | switch LLDP / DHCP snooping / link |
 
@@ -101,7 +101,7 @@ Index-time transforms set `host` to the originating device (gateway hostname, AP
 
 | Eventtype | Data model | Tags |
 |---|---|---|
-| `unifi_ips_threat` (CEF 200) | Intrusion_Detection | ids attack |
+| `unifi_ips_threat` (CEF 200 detected, 201 blocked) | Intrusion_Detection | ids attack |
 | `unifi_rogue_ap` (CEF 529) | Intrusion_Detection (ids_type=wireless) | ids attack |
 | `unifi_firewall_block` (CEF 203) | Network_Traffic | network communicate |
 | `unifi_fw_rule_log` (iptables) | Network_Traffic | network communicate |
@@ -116,7 +116,8 @@ Index-time transforms set `host` to the originating device (gateway hostname, AP
 
 ## Notes
 
-- Timestamps are taken from the syslog header (local time, no zone). Set `TZ` in `[ubiquiti:unifi]` if the Splunk server's OS zone differs from the devices'.
+- CEF events take `_time` from their UTC event time (`UNIFIutcTime`, or `timestamp` for UniFi Protect), so they need no time zone setting. For UniFi Protect motion and smart detections that is when the detection started, typically 10–70 seconds before UniFi sends the event. Other events take it from the syslog header (local time, no zone): set `TZ` in `[ubiquiti:unifi]` if the Splunk server's OS zone differs from the devices'.
+- `duration` (client sessions) is in seconds; the original text, e.g. `1h 4m`, stays in `UNIFIduration`.
 - UniFi IPS `action=allowed` means detect-only (IDS mode) or an alert-only signature: the traffic was not dropped.
 
 ## Troubleshooting
@@ -127,7 +128,7 @@ Index-time transforms set `host` to the originating device (gateway hostname, AP
 | Everything is `ubiquiti:unifi`, nothing in `:cef`, `:ap` or `:switch`, and `host` is the console or relay | Index-time routing did not run: install the add-on on the heavy forwarder or indexer that receives the syslog (not only the search head), make sure the input's `sourcetype` is exactly `ubiquiti:unifi`, and restart. Routing applies to new data only. |
 | Events arrive but fields, eventtypes and tags are missing | Install the add-on on the search heads as well. |
 | Input settings (index, sourcetype) ignored | Another app defines the same input stanza and wins the merge; remove the duplicate. `$SPLUNK_HOME/bin/splunk btool inputs list udp://5555 --debug` shows which file each setting comes from. |
-| Timestamps hours off | UniFi devices log local time without a zone. Set `TZ` in `local/props.conf` under `[ubiquiti:unifi]`, or per device with `[host::<device>]` (some switches, e.g. USW-Flex, log in UTC). |
+| Timestamps hours off (non-CEF events) | UniFi devices log local time without a zone. Set `TZ` in `local/props.conf` under `[ubiquiti:unifi]`, or per device with `[host::<device>]` (some switches, e.g. USW-Flex, log in UTC). |
 | No `ubiquiti:unifi:cef` events | SIEM Server is not selected under Integrations (left sidebar), or no event categories are selected. |
 | Old searches broke after upgrading from 0.1.x | Sourcetypes were renamed in 0.2.0; see Upgrading from 0.1.x. |
 
@@ -139,6 +140,7 @@ Not supported by Splunk or Ubiquiti.
 
 ## Release notes
 
+- **0.2.5** — IPS events blocked in prevention mode (CEF 201) are now mapped like detections (CEF 200): `unifi_ips_threat` eventtype, Intrusion_Detection tags, event catalog. CEF events take `_time` from their UTC event time instead of the zone-less syslog header (new data only); Protect detections are timed at the start of the detection. `duration` is in seconds. Firewall rule logs in the USG format (`[WAN_LOCAL-default-D]IN=…`) are extracted and drop rules ending in `-D`/`-R` count as `blocked`.
 - **0.2.4** — README: the SIEM integration is under Integrations in UniFi Network's left sidebar.
 - **0.2.3** — README: supported devices, where to install, sending logs from UniFi (SIEM, firewall traffic, device syslog) and troubleshooting.
 - **0.2.2** — Documented supported Splunk versions: Enterprise 9.4–10.6, tested on each in Docker.
