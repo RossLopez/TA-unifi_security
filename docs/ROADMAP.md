@@ -17,15 +17,17 @@ Companion app backlog: [unifi_security/docs/ROADMAP.md](https://github.com/RossL
 - [x] `splunk-appinspect inspect --mode precert --included-tags cloud` clean (AppInspect 4.3.1, 0.1.3). Re-run before every release.
 
 ### Ingestion portability
-- [ ] Transport-agnostic parsing: RFC3164 + RFC5424, with/without `<PRI>`, ISO8601 timestamps, single header (direct) vs relay double header, SC4S-forwarded events.
-- [ ] Do not overwrite `host` when upstream (SC4S/relay) already set it correctly.
-- [ ] Accept multiple entry sourcetypes; map or document SC4S UniFi sourcetypes.
-- [ ] Device coverage: UDM-SE, UDR, UCG-Ultra/Max, UXG, Cloud Key; U7 and other APs; USG-era firewall logs (`[WAN_LOCAL-default-D]`); zone-based firewall rule logs. Remove dependence on the `DreamMachinePro` token.
-- [ ] Build the CEF event catalog from Ubiquiti's published SIEM event list (Network, Protect, Access, OS).
+- [x] Transport-agnostic parsing: RFC3164 + RFC5424, with/without `<PRI>`, ISO8601 timestamps, single header (direct) vs relay double header, SC4S-forwarded events (0.3.0; tested on Splunk 10.4.2 in Docker through file, UDP, TCP and HEC inputs, not yet against a live SC4S).
+- [x] Do not overwrite `host` when upstream (SC4S) already set it: events without a header keep it; `TRANSFORMS-unifi_host` can be switched off (0.3.0).
+- [x] SC4S: document mapping its keys to the single entry sourcetype `ubiquiti:unifi` (0.3.0).
+- [ ] Confirm the SC4S instructions against a running SC4S.
+- [ ] Device coverage: UDM-SE, UDR, UCG-Ultra/Max, UXG, Cloud Key; U7 and other APs; zone-based firewall rule logs. (Done: no dependence on the `DreamMachinePro` token, USG-era firewall logs, old `MODEL,mac,vX.Y.Z` prefix.)
+- [x] CEF event catalog: 73 Network / OS / Protect events from live data and public samples (0.3.0).
+- [ ] Check the catalog against Ubiquiti's own SIEM event list; add UniFi Access.
 - [ ] Timestamp handling: no-year/no-TZ syslog headers; document `TZ`.
 - [x] CEF `_time` from `UNIFIutcTime` / Protect `timestamp` via `INGEST_EVAL` (0.2.5).
 - [ ] Multi-firmware test matrix (UniFi Network 8.x–10.x, UniFi OS 3–5).
-- [ ] Document collection options: SC4S (recommended, enterprise/Cloud), rsyslog/syslog-ng -> file -> UF, direct UDP/TCP (single-instance labs).
+- [x] Document collection options: SC4S (recommended, enterprise/Cloud), rsyslog/syslog-ng -> file -> UF, direct UDP/TCP (single-instance labs).
 
 ### Compatibility
 - [x] Supported Splunk versions: Enterprise 9.4–10.6, tested with [`unifi_security/scripts/compat_test.py`](https://github.com/RossLopez/unifi_security/blob/main/scripts/compat_test.py) (9.4.16, 10.0.11, 10.2.8, 10.4.2, 10.6.1).
@@ -39,7 +41,7 @@ Companion app backlog: [unifi_security/docs/ROADMAP.md](https://github.com/RossL
 - [ ] `bytes` from iptables `LEN` is packet length, not session bytes.
 - [ ] Scope `EVAL-dest = host` (applies to every `ubiquiti:unifi` event).
 - [ ] Generic field names (`process`, `message`, `command`, `reason`) — prefix or confirm CIM-correct.
-- [ ] `process` not extracted for iptables rule-log events (header regex expects `proc[pid]:`).
+- [ ] `process` not extracted for rule logs without `kernel:` (the `[RULE] DESCR=` format has no process name).
 
 ### Listing / docs
 - [x] README: supported devices/firmware, enabling UniFi SIEM integration, install-location table, sourcetype + CIM tables, troubleshooting (input stanza merge precedence).
@@ -47,6 +49,7 @@ Companion app backlog: [unifi_security/docs/ROADMAP.md](https://github.com/RossL
 - [x] Screenshots (`assets/screenshots/`, taken on `unifi_security/scripts/demo_data.py` data); trademark disclaimer; no Ubiquiti logos.
 
 ## Release history
+- 0.3.0 — Parsing independent of the collection path (single / relay / ISO 8601 / RFC 5424 / no header); CEF event catalog 13 → 73 events with `evidence` column and `unknown` default; new eventtypes and CIM Change mapping; `unifi_protect_detection` narrowed to detections; interface, `dest`, `rule`, `action` and Protect sub-second time fixes; `check_regex.py` tests every sample in every transport shape.
 - 0.2.5 — CEF 201 (IPS blocked) mapped to `unifi_ips_threat` / Intrusion_Detection; CEF `_time` from `UNIFIutcTime` / Protect `timestamp` (INGEST_EVAL; Protect detections timed at detection start); `duration` in seconds; USG-format firewall rule logs extracted and `-D`/`-R` rules count as blocked.
 - 0.2.4 — README: the SIEM integration is under Integrations in UniFi Network's left sidebar.
 - 0.2.3 — README: supported devices, where to install, sending logs from UniFi (SIEM, firewall traffic, device syslog) and troubleshooting.

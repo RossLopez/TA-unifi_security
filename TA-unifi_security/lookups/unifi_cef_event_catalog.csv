@@ -1,14 +1,74 @@
-cef_product,cef_signature_id,cef_name,unifi_event_class,cim_datamodel
-UniFi Network,200,Threat Detected,ips_threat,Intrusion_Detection
-UniFi Network,201,IPS Threat Detected and Blocked,ips_threat,Intrusion_Detection
-UniFi Network,203,Blocked by Firewall,firewall_block,Network_Traffic
-UniFi Network,400,WiFi Client Connected,client_connect,Network_Sessions
-UniFi Network,401,WiFi Client Disconnected,client_disconnect,Network_Sessions
-UniFi Network,402,WiFi Client Roamed,client_roam,
-UniFi Network,403,Wired Client Connected,client_connect,Network_Sessions
-UniFi Network,404,Wired Client Disconnected,client_disconnect,Network_Sessions
-UniFi Network,529,WiFi Impersonation Detected,rogue_ap,Intrusion_Detection
-UniFi Network,544,Network Accessed,admin_access,Authentication
-UniFi OS,1000,Admin Accessed UniFi OS,admin_access,Authentication
-UniFi Protect,2159,motion,protect_detection,
-UniFi Protect,2161,smartDetectZone,protect_detection,
+cef_product,cef_signature_id,cef_name,unifi_event_class,cim_datamodel,evidence
+UniFi Network,100,Internet Down,wan_status,,reported
+UniFi Network,101,Multiple Internet Disconnections,wan_status,,reported
+UniFi Network,104,Temporary Internet Disconnection,wan_status,,reported
+UniFi Network,107,Internet Restored,wan_status,,reported
+UniFi Network,112,High Latency Detected,wan_status,,observed
+UniFi Network,113,Packet Loss Detected,wan_status,,reported
+UniFi Network,200,Threat Detected,ips_threat,Intrusion_Detection,observed
+UniFi Network,201,Threat Detected and Blocked,ips_threat,Intrusion_Detection,reported
+UniFi Network,202,Honeypot Triggered,honeypot,Intrusion_Detection,reported
+UniFi Network,203,Blocked by Firewall,firewall_block,Network_Traffic,observed
+UniFi Network,400,WiFi Client Connected,client_connect,Network_Sessions,observed
+UniFi Network,401,WiFi Client Disconnected,client_disconnect,Network_Sessions,observed
+UniFi Network,402,WiFi Client Roamed,client_roam,,observed
+UniFi Network,403,Wired Client Connected,client_connect,Network_Sessions,observed
+UniFi Network,404,Wired Client Disconnected,client_disconnect,Network_Sessions,observed
+UniFi Network,405,Hotspot Guest Connected,client_connect,Network_Sessions,reported
+UniFi Network,412,New WiFi Client Connected,client_connect,Network_Sessions,observed
+UniFi Network,414,Device Power Cycled,device_status,,reported
+UniFi Network,502,Device Ready for Adoption,device_status,,reported
+UniFi Network,504,Device Adopted,config_change,Change,reported
+UniFi Network,510,Device Updated,software_update,,observed
+UniFi Network,512,Device Offline,device_offline,,observed
+UniFi Network,513,Device Reconnected,device_online,,observed
+UniFi Network,514,Multiple Device Reconnections,device_online,,observed
+UniFi Network,515,Multiple Devices Offline,device_offline,,reported
+UniFi Network,516,Multiple Devices Reconnected,device_online,,reported
+UniFi Network,520,VPN Client Connected,vpn_connect,Network_Sessions,reported
+UniFi Network,521,VPN Client Disconnected,vpn_disconnect,Network_Sessions,reported
+UniFi Network,522,Teleport Client Connected,vpn_connect,Network_Sessions,observed
+UniFi Network,523,Teleport Client Disconnected,vpn_disconnect,Network_Sessions,observed
+UniFi Network,528,DFS Channel Change,wifi_radio,,observed
+UniFi Network,529,WiFi Impersonation Detected,rogue_ap,Intrusion_Detection,observed
+UniFi Network,530,AP Channel Change,wifi_radio,,observed
+UniFi Network,531,Dropped Traffic Detected,wifi_radio,,observed
+UniFi Network,534,Slow RADIUS Authentication,network_status,,reported
+UniFi Network,538,STP Port Blocked,network_status,,reported
+UniFi Network,539,Device IP Address Conflict,network_status,,reported
+UniFi Network,542,Policy-Based Routing Started,network_status,,reported
+UniFi Network,543,Policy-Based Routing Stopped,network_status,,reported
+UniFi Network,544,Network Accessed,admin_access,Authentication,observed
+UniFi Network,545,Config Created,config_change,Change,observed
+UniFi Network,546,Config Modified,config_change,Change,observed
+UniFi Network,547,Config Paused,config_change,Change,reported
+UniFi Network,548,Config Resumed,config_change,Change,reported
+UniFi Network,549,Config Removed,config_change,Change,reported
+UniFi Network,575,AP Meshed,device_status,,observed
+UniFi Network,576,AP Stopped Mesh,device_status,,observed
+UniFi Network,578,Network Updated,software_update,,observed
+UniFi OS,1,Test Syslog,test,,reported
+UniFi OS,1000,Admin Accessed UniFi OS,admin_access,Authentication,observed
+UniFi OS,1004,Admin Created New Config,config_change,Change,observed
+UniFi OS,1005,Admin Made Config Changes,config_change,Change,reported
+UniFi OS,1007,Admin Removed Config,config_change,Change,observed
+UniFi OS,1019,User Added,account_change,Change,observed
+UniFi OS,1100,Application Update Available,software_update,,observed
+UniFi OS,1101,Application Update Failure,software_update,,observed
+UniFi OS,1102,Application Updated,software_update,,observed
+UniFi OS,1103,Backup Created,backup,,observed
+UniFi OS,1111,UniFi OS Update Available,software_update,,observed
+UniFi OS,1302,Improper Shutdown Detected,console_status,,observed
+UniFi Protect,2000,off / offline,console_status,,observed
+UniFi Protect,2002,applicationUpdatable / applicationUpdate / fwUpdate,software_update,,observed
+UniFi Protect,2008,access,admin_access,Authentication,observed
+UniFi Protect,2108,deviceUpdatable / update,software_update,,observed
+UniFi Protect,2150,disconnect / networkDeviceOffline,device_offline,,observed
+UniFi Protect,2153,cameraPowerCycling,device_status,,observed
+UniFi Protect,2159,motion,protect_detection,,observed
+UniFi Protect,2161,smartDetectZone / smartDetectLine / smartDetectLoiterZone / smartAudioDetect,protect_detection,,observed
+UniFi Protect,2163,videoCodecChanged,config_change,Change,reported
+UniFi Protect,2168,cameraConnected,device_online,,observed
+UniFi Protect,2172,lowMemory,device_status,,observed
+UniFi Protect,2305,videoDeleted,config_change,Change,reported
+UniFi Protect,2308,adminActivity,admin_activity,,observed

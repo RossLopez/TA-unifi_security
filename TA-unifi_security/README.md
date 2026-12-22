@@ -1,4 +1,4 @@
-# UniFi Security Add-on (TA-unifi_security) v0.2.5
+# UniFi Security Add-on (TA-unifi_security) v0.3.0
 
 Companion add-on for the **UniFi Security** app (`unifi_security`). Parsing and CIM mapping for UDM Pro / UniFi OS syslog, UniFi APs and switches, and the UniFi SIEM integration (CEF).
 
@@ -49,7 +49,50 @@ On a single instance, install it once. The add-on has no setup page and no Pytho
 4. Point UniFi at that port (next section).
 5. Verify: `index=unifi earliest=-15m | stats count by sourcetype host`
 
-Splunk Cloud Platform: receive UniFi syslog on a heavy forwarder with the input above and the add-on installed (SC4S support is on the roadmap).
+Splunk Cloud Platform: receive UniFi syslog with SC4S, or on a heavy forwarder with the input above and the add-on installed.
+
+## Other ways to collect
+
+Always send the data in as sourcetype `ubiquiti:unifi`. The add-on then sets the final sourcetype, whatever the syslog header looks like. `host` is taken from the last syslog header; if there is none, the host set by the sender is kept.
+
+**Direct UDP / TCP input** — for labs and single instances; see Install.
+
+**rsyslog or syslog-ng to files, then a universal forwarder** — write one file per sender, keep the original line, and monitor the files:
+
+```ini
+[monitor:///var/log/remote/unifi/*/*.log]
+index = unifi
+sourcetype = ubiquiti:unifi
+host_segment = 5
+```
+
+**Splunk Connect for Syslog (SC4S)** — SC4S recognizes UniFi events but gives them its own sourcetypes (`cef`, `ubnt*`), which this add-on does not use. Set the sourcetype and index in `/opt/sc4s/local/context/splunk_metadata.csv`:
+
+```
+Ubiquiti_UniFi Network,sourcetype,ubiquiti:unifi
+Ubiquiti_UniFi Network,index,unifi
+Ubiquiti_UniFi OS,sourcetype,ubiquiti:unifi
+Ubiquiti_UniFi OS,index,unifi
+Ubiquiti_UniFi Protect,sourcetype,ubiquiti:unifi
+Ubiquiti_UniFi Protect,index,unifi
+ubiquiti_unifi,sourcetype,ubiquiti:unifi
+ubiquiti_unifi,index,unifi
+```
+
+The first three products are the SIEM (CEF) events; `ubiquiti_unifi` is the device syslog. SC4S also puts some device events in sub-classes. Add the same two rows for each one you receive: `ubiquiti_unifi_link`, `_dhcp`, `_dns`, `_fw`, `_mcad`, `_sudo`, `_hostapd`, `_threat`, `_wireless`, `_edgeswitch`.
+
+Gateway syslog has nothing in it that identifies the vendor, so SC4S also needs to know which sender is the gateway. Create `/opt/sc4s/local/config/app-parsers/app-vps-unifi_gateway.conf` with your gateway's hostname, then restart SC4S:
+
+```
+application app-vps-unifi_gateway[sc4s-vps] {
+    filter { host("unifi" type(string)); };
+    parser { p_set_netsource_fields(vendor('ubiquiti') product('unifi')); };
+};
+```
+
+The add-on must also be installed on the indexers (or Splunk Cloud stack) that SC4S sends to. The SC4S instructions are based on its source code and have not been tested against a running SC4S.
+
+**HTTP Event Collector** — use sourcetype `ubiquiti:unifi`. The `/event` endpoint does not read the time from the text, so send `time` with each event (SC4S does).
 
 ## Send logs from UniFi
 
@@ -66,11 +109,11 @@ Everything can share one input: the add-on routes events to the right sourcetype
 | Sourcetype | Source | Examples |
 |---|---|---|
 | `ubiquiti:unifi` | UDM Pro / UniFi OS (entry sourcetype) | dnsmasq-dhcp, sudo, sshd, inadyn, iptables rule logs (`[PREROUTING-DNAT-3] … SRC= DST=`) |
-| `ubiquiti:unifi:cef` | UniFi SIEM integration (CEF) | Network 200/201/203/400-404/529/544, UniFi OS 1000, Protect 2159/2161 |
+| `ubiquiti:unifi:cef` | UniFi SIEM integration (CEF) | Threats, firewall blocks, clients, VPN, admin access, configuration changes, device status, Protect detections |
 | `ubiquiti:unifi:ap` | UniFi APs (U6 Pro, U6 Extender, AC Pro Gen2 tested) | hostapd, stahtd (JSON), kernel/wlan |
 | `ubiquiti:unifi:switch` | UniFi switches (US-8-60W, USW-Flex-2.5G tested) | switch LLDP / DHCP snooping / link |
 
-Index-time transforms set `host` to the originating device (gateway hostname, AP/switch IP or name) instead of the relay. Data indexed before install keeps its original sourcetype and host.
+Index-time transforms set `host` to the originating device (gateway hostname, AP/switch IP or name) instead of the relay. To keep the host set by the input or sender, add `TRANSFORMS-unifi_host =` under `[ubiquiti:unifi]` in `local/props.conf`. Data indexed before install keeps its original sourcetype and host.
 
 ## Upgrading from 0.1.x
 
@@ -103,20 +146,30 @@ Index-time transforms set `host` to the originating device (gateway hostname, AP
 |---|---|---|
 | `unifi_ips_threat` (CEF 200 detected, 201 blocked) | Intrusion_Detection | ids attack |
 | `unifi_rogue_ap` (CEF 529) | Intrusion_Detection (ids_type=wireless) | ids attack |
+| `unifi_honeypot` (CEF 202) | Intrusion_Detection (category=honeypot) | ids attack |
 | `unifi_firewall_block` (CEF 203) | Network_Traffic | network communicate |
 | `unifi_fw_rule_log` (iptables) | Network_Traffic | network communicate |
-| `unifi_admin_access` (CEF 544 / 1000) | Authentication | authentication |
+| `unifi_admin_access` (CEF 544, 1000, 2008) | Authentication | authentication |
 | `unifi_ssh_auth` | Authentication | authentication |
 | `unifi_sudo` | Authentication (privileged) | authentication privileged |
 | `unifi_wifi_auth_failure` / `_success` (stahtd) | Authentication (app=wifi) | authentication |
-| `unifi_client_connect` / `_disconnect` (CEF 400/403, 401/404) | Network_Sessions | network session start/end |
+| `unifi_client_connect` / `_disconnect` (CEF 400/403/405/412, 401/404) | Network_Sessions | network session start/end |
 | `unifi_dhcp_lease` (dnsmasq DHCPACK) | Network_Sessions | network session dhcp start |
+| `unifi_vpn_connect` / `_disconnect` (CEF 520/522, 521/523) | Network_Sessions | network session vpn start/end |
+| `unifi_config_change` (CEF 504, 545-549, 1004/1005/1007, 2163, 2305) | Change | change |
+| `unifi_account_change` (CEF 1019) | Change | change account |
 
-`lookups/unifi_cef_event_catalog.csv` maps each CEF signature ID to `unifi_event_class` and `cim_datamodel`.
+Eventtypes without a data model: `unifi_new_client` (412), `unifi_wan_status` (100-113), `unifi_device_offline` / `unifi_device_online`, `unifi_software_update`, `unifi_protect_detection` (2159, 2161), `unifi_protect_activity` (2308), plus `unifi_client_roam`.
+
+`lookups/unifi_cef_event_catalog.csv` maps 73 CEF events (UniFi Network, UniFi OS, UniFi Protect) to `unifi_event_class` and `cim_datamodel`. Its `evidence` column is `observed` for events seen on a live system and `reported` for events found only in public log samples and documentation; field mapping for the latter is less certain. It is not an official Ubiquiti list. To find events that are not in it yet:
+
+```
+sourcetype=ubiquiti:unifi:cef unifi_event_class=unknown | stats count by cef_product cef_signature_id cef_name
+```
 
 ## Notes
 
-- CEF events take `_time` from their UTC event time (`UNIFIutcTime`, or `timestamp` for UniFi Protect), so they need no time zone setting. For UniFi Protect motion and smart detections that is when the detection started, typically 10–70 seconds before UniFi sends the event. Other events take it from the syslog header (local time, no zone): set `TZ` in `[ubiquiti:unifi]` if the Splunk server's OS zone differs from the devices'.
+- CEF events take `_time` from their UTC event time (`UNIFIutcTime`, or `timestamp` for UniFi Protect), so they need no time zone setting. For UniFi Protect motion and smart detections that is when the detection started, typically 10–70 seconds before UniFi sends the event. Events with an ISO 8601 or RFC 5424 header use that header's time and zone. Other events take it from the BSD syslog header (local time, no zone): set `TZ` in `[ubiquiti:unifi]` if the Splunk server's OS zone differs from the devices'.
 - `duration` (client sessions) is in seconds; the original text, e.g. `1h 4m`, stays in `UNIFIduration`.
 - UniFi IPS `action=allowed` means detect-only (IDS mode) or an alert-only signature: the traffic was not dropped.
 
@@ -140,6 +193,7 @@ Not supported by Splunk or Ubiquiti.
 
 ## Release notes
 
+- **0.3.0** — **Any collection path:** events are parsed the same with one syslog header, a relay header in front, ISO 8601 or RFC 5424 headers, or no header (SC4S). New "Other ways to collect" section. **CEF event catalog** grows from 13 to 73 event IDs, with new eventtypes for configuration changes, new admin users, VPN clients, honeypot, new WiFi clients, WAN problems, device offline / online, software updates and UniFi Protect activity; configuration changes map to the CIM Change data model. Fixed: `src_interface` / `dest_interface` were empty on current UniFi Network versions; `dest` of a device event was its uplink; `rule` missed the firewall policy name; short firewall block events had no `action`; UniFi Protect event times lost their milliseconds. **Changed results:** `unifi_protect_detection` now matches only motion and smart detections (it matched every Protect event); `unifi_client_connect` includes 412 New WiFi Client Connected; `unifi_admin_access` includes UniFi Protect logins (2008), which have no `src`.
 - **0.2.5** — IPS events blocked in prevention mode (CEF 201) are now mapped like detections (CEF 200): `unifi_ips_threat` eventtype, Intrusion_Detection tags, event catalog. CEF events take `_time` from their UTC event time instead of the zone-less syslog header (new data only); Protect detections are timed at the start of the detection. `duration` is in seconds. Firewall rule logs in the USG format (`[WAN_LOCAL-default-D]IN=…`) are extracted and drop rules ending in `-D`/`-R` count as `blocked`.
 - **0.2.4** — README: the SIEM integration is under Integrations in UniFi Network's left sidebar.
 - **0.2.3** — README: supported devices, where to install, sending logs from UniFi (SIEM, firewall traffic, device syslog) and troubleshooting.
